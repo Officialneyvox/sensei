@@ -22,6 +22,36 @@ class Sensei_Utils {
 	const WC_INFORMATION_TRANSIENT = 'sensei_woocommerce_plugin_information';
 
 	/**
+	 * Select the canonical activity comment from a lookup result.
+	 *
+	 * Duplicate activity comments can exist for the same user and post. Singular
+	 * status readers must return the earliest comment, matching the comments-based
+	 * progress reader, instead of returning an array or false.
+	 *
+	 * @param WP_Comment|WP_Comment[]|false $activity Activity lookup result.
+	 * @return WP_Comment|false
+	 */
+	private static function get_single_activity( $activity ) {
+		if ( ! is_array( $activity ) ) {
+			return $activity;
+		}
+
+		$single_activity = false;
+
+		foreach ( $activity as $candidate ) {
+			if ( ! $candidate instanceof WP_Comment ) {
+				continue;
+			}
+
+			if ( false === $single_activity || (int) $candidate->comment_ID < (int) $single_activity->comment_ID ) {
+				$single_activity = $candidate;
+			}
+		}
+
+		return $single_activity;
+	}
+
+	/**
 	 * Get the placeholder thumbnail image.
 	 *
 	 * @access  public
