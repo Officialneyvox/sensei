@@ -19,6 +19,64 @@ require_once SENSEI_TEST_FRAMEWORK_DIR . '/trait-sensei-file-system-helper.php';
  * phpcs:disable Generic.Commenting.DocComment.MissingShort
  */
 class Sensei_Utils_Test extends WP_UnitTestCase {
+
+	/**
+	 * @covers Sensei_Utils::user_lesson_status
+	 */
+	public function testUserLessonStatus_DuplicateLessonStatusCommentsExist_ReturnsEarliestComment(): void {
+		$this->set_progress_storage_mode( 'comments-only' );
+		$user_id   = $this->factory->user->create();
+		$lesson_id = $this->factory->lesson->create();
+
+		$canonical_id = $this->insert_activity_comment( $lesson_id, $user_id, 'sensei_lesson_status', 'complete' );
+		$this->insert_activity_comment( $lesson_id, $user_id, 'sensei_lesson_status', 'in-progress' );
+
+		$status = Sensei_Utils::user_lesson_status( $lesson_id, $user_id );
+
+		self::assertInstanceOf( WP_Comment::class, $status );
+		self::assertSame( (int) $canonical_id, (int) $status->comment_ID );
+		self::assertSame( 'complete', $status->comment_approved );
+	}
+
+	/**
+	 * @covers Sensei_Utils::user_course_status
+	 * @covers Sensei_Utils::sensei_get_activity_value
+	 */
+	public function testUserCourseStatus_DuplicateCourseStatusCommentsExist_ReturnsEarliestComment(): void {
+		$this->set_progress_storage_mode( 'comments-only' );
+		$user_id   = $this->factory->user->create();
+		$course_id = $this->factory->course->create();
+
+		$canonical_id = $this->insert_activity_comment( $course_id, $user_id, 'sensei_course_status', 'complete' );
+		$this->insert_activity_comment( $course_id, $user_id, 'sensei_course_status', 'in-progress' );
+
+		$status = Sensei_Utils::user_course_status( $course_id, $user_id );
+
+		self::assertInstanceOf( WP_Comment::class, $status );
+		self::assertSame( (int) $canonical_id, (int) $status->comment_ID );
+		self::assertSame(
+			'complete',
+			Sensei_Utils::sensei_get_activity_value(
+				array(
+					'post_id' => $course_id,
+					'user_id' => $user_id,
+					'type'    => 'sensei_course_status',
+					'field'   => 'comment_approved',
+				)
+			)
+		);
+	}
+
+	private function insert_activity_comment( int $post_id, int $user_id, string $type, string $status ) {
+		return wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'user_id'          => $user_id,
+				'comment_type'     => $type,
+				'comment_approved' => $status,
+			)
+		);
+	}
 	use Sensei_HPPS_Helpers;
 	use Sensei_Progress_Insert_Failure_Helpers;
 	use \Sensei_File_System_Helper;
