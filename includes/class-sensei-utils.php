@@ -402,7 +402,7 @@ class Sensei_Utils {
 
 		$activity_value = false;
 		if ( ! empty( $args['field'] ) ) {
-			$comment = self::sensei_check_for_activity( $args, true );
+			$comment = self::get_single_activity( self::sensei_check_for_activity( $args, true ) );
 
 			if ( isset( $comment->{$args['field']} ) && '' != $comment->{$args['field']} ) {
 				$activity_value = $comment->{$args['field']};
@@ -2085,7 +2085,7 @@ class Sensei_Utils {
 				),
 				true
 			);
-			return $user_course_status;
+			return self::get_single_activity( $user_course_status );
 		}
 
 		return false;
@@ -2116,6 +2116,7 @@ class Sensei_Utils {
 			);
 
 			// Check if there is a valid status for the user yet.
+			$user_lesson_status = self::get_single_activity( $user_lesson_status );
 			if ( $user_lesson_status instanceof WP_Comment ) {
 				return $user_lesson_status;
 			}
