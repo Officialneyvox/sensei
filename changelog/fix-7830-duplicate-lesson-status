@@ -1,0 +1,6 @@
+Significance: patch
+Type: fixed
+
+Fixed lesson and course status lookups returning false or an array when duplicate activity comments exist. They now return the earliest (canonical) activity comment.
+
+
